@@ -35,6 +35,7 @@ class PdfViewerTest extends TestCase
 
     public function test_book_show_page_renders_pdf_viewer_when_pdf_exists(): void
     {
+        Storage::fake('public')->put('books/test.pdf', '%PDF-1.4');
         $book = Book::factory()->create([
             'title' => 'كتاب اختبار المعاينة',
             'slug' => 'test-pdf-view',
@@ -44,7 +45,10 @@ class PdfViewerTest extends TestCase
         $this->get(route('book.show', $book->slug))
             ->assertStatus(200)
             ->assertSee('تصفح الكتاب مباشرة', false)
-            ->assertSee(route('books.stream', $book->id), false);
+            ->assertSee('data-book-reader="' . route('books.stream', $book->id, absolute: false) . '"', false)
+            ->assertSee('href="' . route('books.stream', $book->id, absolute: false) . '"', false)
+            ->assertSee('href="' . route('books.download', $book->id, absolute: false) . '"', false)
+            ->assertDontSee('docs.google.com/viewer');
     }
 
     public function test_book_show_page_renders_fallback_when_no_pdf(): void
@@ -57,6 +61,17 @@ class PdfViewerTest extends TestCase
 
         Livewire::test(BookShow::class, ['slug' => $book->slug])
             ->assertSee('ملف الـ PDF غير متاح حالياً');
+    }
+
+    public function test_book_show_page_renders_fallback_when_saved_pdf_is_missing(): void
+    {
+        Storage::fake('public');
+        $book = Book::factory()->create(['pdf_path' => 'books/missing.pdf']);
+
+        $this->get(route('book.show', $book->slug))
+            ->assertOk()
+            ->assertSee('ملف الـ PDF غير متاح حالياً')
+            ->assertDontSee('data-book-reader=');
     }
 
     public function test_download_route_returns_pdf_file(): void
@@ -139,5 +154,29 @@ class PdfViewerTest extends TestCase
 
         $this->get(route('books.stream', $book->id))
             ->assertStatus(404);
+    }
+
+    public function test_pdf_routes_support_byte_ranges_and_head_requests(): void
+    {
+        Storage::fake('public')->put('books/range.pdf', '%PDF-1.4 range test');
+        $book = Book::factory()->create(['title' => 'كتاب الاختبار', 'pdf_path' => 'books/range.pdf']);
+
+        foreach (['books.stream' => 'inline', 'books.download' => 'attachment'] as $name => $disposition) {
+            $url = route($name, $book);
+
+            $this->head($url)
+                ->assertOk()
+                ->assertHeader('Accept-Ranges', 'bytes')
+                ->assertHeader('Content-Length', '19');
+
+            $response = $this->get($url, ['Range' => 'bytes=0-3'])
+                ->assertStatus(206)
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertHeader('Content-Range', 'bytes 0-3/19')
+                ->assertHeader('Content-Length', '4');
+
+            $this->assertStringStartsWith($disposition, $response->headers->get('Content-Disposition'));
+            $this->assertStringContainsString('filename*=utf-8', strtolower($response->headers->get('Content-Disposition')));
+        }
     }
 }

@@ -1,5 +1,5 @@
 # --- Stage 1: Build frontend assets ---
-FROM node:20-alpine AS asset-builder
+FROM node:22-alpine AS asset-builder
 WORKDIR /app
 COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci

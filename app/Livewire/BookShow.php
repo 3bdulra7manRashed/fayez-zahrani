@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Book;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 
 class BookShow extends Component
@@ -29,6 +30,7 @@ class BookShow extends Component
         return view('livewire.book-show', [
             'cleanDescription' => $cleanDescription,
             'coverUrl' => $coverUrl,
+            'hasPdf' => $this->book->pdf_path && Storage::disk('public')->exists($this->book->pdf_path),
         ])
             ->layout('components.layouts.app', [
                 'title' => $this->book->title . ' - مكتبة فايز بن سعيد الزهراني',
