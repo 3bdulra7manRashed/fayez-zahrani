@@ -91,6 +91,5 @@ chmod -R 775 /var/www/html/database
 chmod 664 /var/www/html/database/data/database.sqlite
 chmod 664 /var/www/html/.env
 
-# Execute CMD (starts apache2-foreground)
-echo "Starting Apache..."
-exec apache2-foreground
+echo "Starting Apache and the book notification queue worker..."
+exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf

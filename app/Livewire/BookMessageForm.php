@@ -68,7 +68,7 @@ class BookMessageForm extends Component
             'message' => $this->message,
         ]);
 
-        $ownerEmail = config('mail.owner_email') ?: config('mail.from.address');
+        $ownerEmail = config('mail.owner_email');
 
         if ($ownerEmail) {
             Mail::to($ownerEmail)->queue(new BookMessageNotification($bookMessage));

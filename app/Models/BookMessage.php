@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class BookMessage extends Model
 {
@@ -30,5 +31,14 @@ class BookMessage extends Model
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);
+    }
+
+    public function replyUrl(): string
+    {
+        $address = str_replace('%40', '@', rawurlencode($this->email));
+        $title = Str::squish($this->book?->title ?? 'أحد كتب المكتبة');
+        $subject = rawurlencode('ردّ على رسالتك بخصوص «' . $title . '»');
+
+        return 'mailto:' . $address . '?subject=' . $subject;
     }
 }

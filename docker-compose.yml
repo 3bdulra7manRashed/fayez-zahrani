@@ -8,6 +8,11 @@ services:
         restart: always
         environment:
             - APP_KEY=${APP_KEY:-}
+            - MAIL_MAILER
+            - MAIL_FROM_ADDRESS
+            - MAIL_FROM_NAME
+            - OWNER_EMAIL
+            - RESEND_API_KEY
         volumes:
             - sqlite_data:/var/www/html/database/data
             - storage_public:/var/www/html/storage/app/public

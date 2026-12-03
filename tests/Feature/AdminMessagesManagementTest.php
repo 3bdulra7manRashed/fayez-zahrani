@@ -57,7 +57,9 @@ class AdminMessagesManagementTest extends TestCase
         Livewire::actingAs($user)
             ->test(Index::class)
             ->call('openMessage', $message->id)
-            ->assertSet('showModal', true);
+            ->assertSet('showModal', true)
+            ->assertSee('رد بالبريد')
+            ->assertSeeHtml('href="' . e($message->replyUrl()) . '"');
 
         $this->assertTrue($message->fresh()->is_read);
     }

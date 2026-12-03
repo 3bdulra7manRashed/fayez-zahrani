@@ -23,13 +23,14 @@ RUN apt-get update && apt-get install -y \
     libzip-dev \
     libsqlite3-dev \
     sqlite3 \
+    supervisor \
     libjpeg-dev \
     libfreetype6-dev \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Configure and install PHP extensions
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo_sqlite zip gd bcmath opcache
+    && docker-php-ext-install pdo_sqlite zip gd bcmath opcache pcntl
 
 # Configure PHP upload and post size limits
 RUN echo "upload_max_filesize = 64M" > /usr/local/etc/php/conf.d/uploads.ini \
@@ -44,7 +45,7 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
 # Install Composer (pinned to match the version used to generate composer.lock)
-COPY --from=composer:2.7 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.9 /usr/bin/composer /usr/bin/composer
 
 # Set working directory
 WORKDIR /var/www/html
@@ -74,6 +75,7 @@ RUN chown -R www-data:www-data /var/www/html \
 
 # Make docker-entrypoint script executable
 RUN chmod +x /var/www/html/docker-entrypoint.sh
+COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
 
 # Expose port 80
 EXPOSE 80
@@ -83,4 +85,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
     CMD curl -f http://localhost/ || exit 1
 
 # Set entrypoint
+STOPSIGNAL SIGTERM
 ENTRYPOINT ["/var/www/html/docker-entrypoint.sh"]

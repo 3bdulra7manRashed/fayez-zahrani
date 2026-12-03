@@ -215,7 +215,7 @@
 
                         <div class="p-4 rounded-xl border border-border bg-background/50 space-y-1">
                             <span class="text-caption text-text-secondary block">البريد الإلكتروني</span>
-                            <a href="mailto:{{ $selectedMessage->email }}" class="text-body-small text-primary font-semibold hover:underline block dir-ltr text-right">
+                            <a href="{{ $selectedMessage->replyUrl() }}" class="text-body-small text-primary font-semibold hover:underline block dir-ltr text-right">
                                 {{ $selectedMessage->email }}
                             </a>
                         </div>
@@ -240,14 +240,19 @@
                 </div>
 
                 <!-- Footer Actions -->
-                <div class="p-4 border-t border-border bg-background/50 flex items-center justify-between">
+                <div class="p-4 border-t border-border bg-background/50 flex flex-wrap items-center justify-between gap-3">
+                    <a href="{{ $selectedMessage->replyUrl() }}"
+                        class="inline-flex items-center rounded-xl bg-primary px-6 py-2.5 text-body-small font-semibold text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        رد بالبريد
+                    </a>
+
                     <button wire:click="confirmDelete({{ $selectedMessage->id }})"
                         class="px-4 py-2 rounded-xl text-danger hover:bg-danger/10 text-body-small font-semibold transition-colors focus:outline-none">
                         حذف هذه الرسالة
                     </button>
 
                     <button wire:click="closeModal"
-                        class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-body-small font-semibold shadow-card transition-all focus:outline-none">
+                        class="rounded-xl border border-border bg-white px-6 py-2.5 text-body-small font-semibold text-text-primary hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                         إغلاق
                     </button>
                 </div>

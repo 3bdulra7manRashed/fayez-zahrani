@@ -60,6 +60,7 @@ class BookMessageFormTest extends TestCase
     public function test_successful_form_submission_saves_to_db_and_queues_email()
     {
         Mail::fake();
+        config(['mail.owner_email' => 'owner@example.com']);
 
         Livewire::test(BookMessageForm::class, ['book' => $this->book])
             ->set('name', 'أحمد علي')
@@ -76,7 +77,29 @@ class BookMessageFormTest extends TestCase
             'message' => 'هذه رسالة استفسار ممتازة جداً من قارئ مهتم.',
         ]);
 
-        Mail::assertQueued(BookMessageNotification::class);
+        Mail::assertQueued(BookMessageNotification::class, function (BookMessageNotification $notification) {
+            $notification->assertHasReplyTo('ahmad@example.com');
+            $notification->assertSeeInHtml('رسالة جديدة من قارئ');
+            $notification->assertSeeInText('هذه رسالة استفسار ممتازة جداً من قارئ مهتم.');
+
+            return $notification->hasTo('owner@example.com') && $notification->queue === 'book-notifications';
+        });
+    }
+
+    public function test_message_is_saved_when_no_notification_recipient_is_configured(): void
+    {
+        Mail::fake();
+        config(['mail.owner_email' => null]);
+
+        Livewire::test(BookMessageForm::class, ['book' => $this->book])
+            ->set('name', 'أحمد علي')
+            ->set('email', 'ahmad@example.com')
+            ->set('message', 'رسالة ستبقى محفوظة في لوحة التحكم.')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('book_messages', ['email' => 'ahmad@example.com']);
+        Mail::assertNothingQueued();
     }
 
     public function test_honeypot_prevents_saving_but_shows_silent_success()
