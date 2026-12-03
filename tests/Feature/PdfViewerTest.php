@@ -46,6 +46,7 @@ class PdfViewerTest extends TestCase
             ->assertStatus(200)
             ->assertSee('تصفح الكتاب مباشرة', false)
             ->assertSee('data-book-reader="' . route('books.stream', $book->id, absolute: false) . '"', false)
+            ->assertSee('data-reader-viewport', false)
             ->assertSee('href="' . route('books.stream', $book->id, absolute: false) . '"', false)
             ->assertSee('href="' . route('books.download', $book->id, absolute: false) . '"', false)
             ->assertDontSee('docs.google.com/viewer');

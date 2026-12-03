@@ -1,5 +1,7 @@
-import { getDocument, GlobalWorkerOptions, version } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { AnnotationEditorType, AnnotationMode, getDocument, GlobalWorkerOptions, version } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import { EventBus, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 
 const workerUrl = new URL(workerSrc, import.meta.url);
 GlobalWorkerOptions.workerSrc = workerUrl.href;
@@ -23,3 +25,20 @@ export function openPdf(url) {
         canvasMaxAreaInBytes: 16 * 1024 * 1024,
     });
 }
+
+export function createViewer(container, eventBus, abortSignal) {
+    return new PDFViewer({
+        container,
+        eventBus,
+        abortSignal,
+        annotationMode: AnnotationMode.DISABLE,
+        annotationEditorMode: AnnotationEditorType.DISABLE,
+        textLayerMode: 0,
+        maxCanvasPixels: 2_400_000,
+        maxCanvasDim: 2048,
+        enableDetailCanvas: false,
+        removePageBorders: true,
+    });
+}
+
+export { EventBus };

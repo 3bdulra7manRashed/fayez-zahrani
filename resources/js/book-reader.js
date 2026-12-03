@@ -1,7 +1,3 @@
-const libraryTimeout = 20_000;
-const documentTimeout = 45_000;
-const pageTimeout = 20_000;
-
 function withTimeout(promise, milliseconds) {
     let timer;
     const timeout = new Promise((_, reject) => {
@@ -11,109 +7,93 @@ function withTimeout(promise, milliseconds) {
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-async function renderPage(page, canvas) {
-    const { width, height } = page.getViewport({ scale: 1 });
-    // Keep the page sharp on phones without allocating an oversized canvas on iOS.
-    const scale = Math.min(2, 1600 / width, 2048 / height, Math.sqrt(2_400_000 / (width * height)));
-    const viewport = page.getViewport({ scale });
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-
-    const renderTask = page.render({ canvas, viewport });
-    try {
-        await withTimeout(renderTask.promise, pageTimeout);
-    } catch (error) {
-        renderTask.cancel();
-        throw error;
-    } finally {
-        page.cleanup();
-    }
-}
-
 export function mountBookReader(reader) {
-    const { bookReader: url } = reader.dataset;
     const status = reader.querySelector('[data-reader-status]');
-    const controls = reader.querySelector('[data-reader-controls]');
-    const canvas = reader.querySelector('[data-reader-canvas]');
-    const pageInput = reader.querySelector('[data-reader-page]');
-    const previous = reader.querySelector('[data-reader-previous]');
-    const next = reader.querySelector('[data-reader-next]');
+    const frame = reader.querySelector('[data-reader-frame]');
+    const container = reader.querySelector('[data-reader-viewport]');
+    const direct = reader.querySelector('[data-reader-direct]');
     const retry = reader.querySelector('[data-reader-retry]');
     let engine;
-    let loadingTask;
-    let pdf;
-    let activePage = 1;
-    let requestedPage = 1;
-    let busy = false;
 
-    async function showPage(number) {
-        if (busy || (pdf && (number < 1 || number > pdf.numPages))) return;
-
-        busy = true;
-        requestedPage = number;
-        controls.setAttribute('aria-busy', 'true');
+    async function loadBook() {
         retry.hidden = true;
-        status.textContent = pdf ? `جارٍ عرض الصفحة ${number}…` : 'جارٍ تحميل الكتاب…';
+        direct.hidden = true;
+        status.textContent = 'جارٍ تحميل الكتاب…';
+        frame.hidden = false;
+        container.setAttribute('aria-busy', 'true');
+
+        const lifecycle = new AbortController();
+        let task;
+        let viewer;
+
+        function showError() {
+            viewer?.setDocument(null);
+            lifecycle.abort();
+            void task?.destroy().catch(() => {});
+            container.removeAttribute('aria-busy');
+            frame.hidden = true;
+            direct.hidden = false;
+            retry.hidden = false;
+            status.textContent = 'تعذّر عرض الكتاب داخل الصندوق. أعد المحاولة أو افتح ملف PDF.';
+        }
 
         try {
-            if (!pdf) {
-                engine ??= await withTimeout(import('./pdf-engine.js'), libraryTimeout);
-                loadingTask = engine.openPdf(url);
-                pdf = await withTimeout(loadingTask.promise, documentTimeout);
-                number = Math.min(number, pdf.numPages);
-            }
+            engine ??= await withTimeout(import('./pdf-engine.js'), 20_000);
+            task = engine.openPdf(reader.dataset.bookReader);
+            const book = await withTimeout(task.promise, 45_000);
+            const events = new engine.EventBus();
+            viewer = engine.createViewer(container, events, lifecycle.signal);
 
-            const page = await withTimeout(pdf.getPage(number), pageTimeout);
-            await renderPage(page, canvas);
+            events.on('pagesinit', () => {
+                viewer.currentScaleValue = 'auto';
+            }, { signal: lifecycle.signal });
 
-            activePage = number;
-            pageInput.value = number;
-            pageInput.max = pdf.numPages;
-            previous.disabled = number === 1;
-            next.disabled = number === pdf.numPages;
-            status.textContent = `الصفحة ${number} من ${pdf.numPages}`;
-            canvas.setAttribute('aria-label', status.textContent);
-            canvas.hidden = false;
-            controls.hidden = false;
+            const firstPaint = new Promise((resolve, reject) => {
+                function onFirstPaint({ error, cssTransform, isDetailView }) {
+                    if (cssTransform || isDetailView) return;
+                    events.off('pagerendered', onFirstPaint);
+                    if (error) reject(error);
+                    else resolve();
+                }
+                events.on('pagerendered', onFirstPaint, { signal: lifecycle.signal });
+            });
+
+            viewer.setDocument(book);
+            await withTimeout(firstPaint, 20_000);
+            container.removeAttribute('aria-busy');
+            status.textContent = '';
+            events.on('pagerendered', ({ error }) => {
+                if (error) showError();
+            }, { signal: lifecycle.signal });
+
+            let width = container.clientWidth;
+            const resize = new ResizeObserver(() => {
+                if (container.clientWidth !== width) {
+                    width = container.clientWidth;
+                    viewer.currentScaleValue = 'auto';
+                }
+            });
+            resize.observe(container);
+            lifecycle.signal.addEventListener('abort', () => resize.disconnect(), { once: true });
         } catch {
-            void loadingTask?.destroy().catch(() => {});
-            loadingTask = null;
-            pdf = null;
-            canvas.hidden = true;
-            canvas.width = 0;
-            canvas.height = 0;
-            controls.hidden = true;
-            retry.hidden = false;
-            status.textContent = 'تعذّر عرض الكتاب داخل الصفحة. أعد المحاولة أو افتح ملف PDF أو حمّله.';
-        } finally {
-            controls.removeAttribute('aria-busy');
-            busy = false;
+            showError();
         }
     }
 
     retry.addEventListener('click', () => {
-        if (engine) {
-            void showPage(requestedPage);
-        } else {
-            window.location.reload();
-        }
-    });
-    previous.addEventListener('click', () => showPage(activePage - 1));
-    next.addEventListener('click', () => showPage(activePage + 1));
-    controls.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (Number.isInteger(pageInput.valueAsNumber)) showPage(pageInput.valueAsNumber);
+        if (engine) void loadBook();
+        else window.location.reload();
     });
 
     if (!('IntersectionObserver' in window)) {
-        void showPage(1);
+        void loadBook();
         return;
     }
 
     const observer = new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting) {
             observer.disconnect();
-            void showPage(1);
+            void loadBook();
         }
     }, { rootMargin: '200px' });
     observer.observe(reader);
