@@ -1,7 +1,11 @@
-@props(['book'])
+@props(['book', 'language' => null, 'heading' => 'تصفح الكتاب مباشرة'])
 
 @php
-    $streamUrl = route('books.stream', $book, absolute: false);
+    $routeParameters = ['book' => $book];
+    if ($language !== null) {
+        $routeParameters['lang'] = $language;
+    }
+    $streamUrl = route('books.stream', $routeParameters, absolute: false);
     $buttonClass = 'inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
     $secondaryClass = $buttonClass . ' border border-border bg-white text-primary hover:bg-background';
 @endphp
@@ -9,9 +13,9 @@
 <div wire:ignore data-book-reader="{{ $streamUrl }}" class="my-6 rounded-2xl border border-border bg-slate-50 p-4 md:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="flex items-center gap-2 text-base font-bold text-text-primary md:text-lg">
-            <span aria-hidden="true">📖</span> تصفح الكتاب مباشرة
+            <span aria-hidden="true">📖</span> {{ $heading }}
         </h2>
-        <a href="{{ route('books.download', $book, absolute: false) }}" class="{{ $buttonClass }} bg-primary text-white hover:bg-primary-hover">
+        <a href="{{ route('books.download', $routeParameters, absolute: false) }}" class="{{ $buttonClass }} bg-primary text-white hover:bg-primary-hover">
             تحميل النسخة PDF
         </a>
     </div>

@@ -122,8 +122,49 @@
         </div>
     </section>
 
+    @if($translations)
+        <section aria-labelledby="translations-title" class="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-9">
+            <div class="rounded-xl border border-border bg-white p-5">
+                <h2 id="translations-title" class="text-lg font-extrabold text-primary">ترجمات الكتاب</h2>
+                <ul class="mt-4 divide-y divide-border border-t border-border">
+                    @foreach($translations as $language => $translation)
+                        <li class="flex flex-wrap items-center justify-between gap-4 pt-4 not-first:mt-4">
+                            <div>
+                                <p class="font-bold text-text-primary">{{ $translation['language'] }}</p>
+                                <p class="mt-1 text-sm text-text-secondary">
+                                    <span lang="{{ $language }}" dir="ltr">{{ $translation['title'] }}</span>
+                                </p>
+                                <p class="mt-1 text-sm text-text-secondary">
+                                    ترجمة <span dir="ltr">{{ $translation['translator'] }}</span>
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 text-sm font-bold">
+                                <a href="{{ route('book.show', ['slug' => $book->slug, 'lang' => $language]) }}#reader"
+                                    @if($readingLanguage === $language) aria-current="true" @endif
+                                    class="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                                    قراءة الترجمة
+                                </a>
+                                <a href="{{ route('books.download', ['book' => $book, 'lang' => $language]) }}"
+                                    class="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-primary hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                                    تحميل الترجمة PDF
+                                </a>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
     <section id="reader" class="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-9">
-        @if($hasPdf)
+        @if($selectedTranslation)
+            @if($hasPdf)
+                <a href="{{ route('book.show', $book->slug) }}#reader" class="mt-4 inline-flex min-h-11 items-center rounded-lg border border-border bg-white px-4 text-sm font-bold text-primary hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                    قراءة النسخة العربية
+                </a>
+            @endif
+            <x-book-reader :book="$book" :language="$readingLanguage" :heading="'قراءة الترجمة ' . $selectedTranslation['language']" />
+        @elseif($hasPdf)
             <x-book-reader :book="$book" />
         @else
             <div class="p-12 text-center text-amber-800 bg-amber-50 rounded-xl border border-amber-200 font-medium my-6">

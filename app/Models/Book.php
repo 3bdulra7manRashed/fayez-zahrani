@@ -46,6 +46,13 @@ class Book extends Model
         return asset('storage/' . $this->pdf_path);
     }
 
+    public function availableTranslations(): array
+    {
+        $translations = config('book_translations', [])[$this->slug] ?? [];
+
+        return array_filter($translations, fn (array $translation) => is_file(resource_path($translation['pdf'])));
+    }
+
     /**
      * Get the messages sent to the author for this book.
      */

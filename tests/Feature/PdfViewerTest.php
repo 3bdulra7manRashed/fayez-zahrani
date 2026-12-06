@@ -64,6 +64,48 @@ class PdfViewerTest extends TestCase
             ->assertSee('ملف الـ PDF غير متاح حالياً');
     }
 
+    public function test_indonesian_translation_is_available_in_the_existing_book_reader(): void
+    {
+        Storage::fake('public')->put('books/arabic.pdf', '%PDF-1.4');
+        $book = Book::factory()->create([
+            'slug' => 'almtny-swrh-alfth',
+            'title' => 'علمتني سورة الفتح',
+            'pdf_path' => 'books/arabic.pdf',
+        ]);
+
+        $this->get(route('book.show', $book->slug))
+            ->assertOk()
+            ->assertSee('ترجمات الكتاب')
+            ->assertSee('Surah Al Fath Mengajarkanku')
+            ->assertSee('Faisal Reza Saputra')
+            ->assertSee('data-book-reader="' . route('books.stream', $book, absolute: false) . '"', false);
+
+        $this->get(route('book.show', ['slug' => $book->slug, 'lang' => 'id']))
+            ->assertOk()
+            ->assertSee('قراءة النسخة العربية')
+            ->assertSee('data-book-reader="' . route('books.stream', ['book' => $book, 'lang' => 'id'], absolute: false) . '"', false);
+    }
+
+    public function test_translation_can_be_streamed_in_ranges_and_downloaded(): void
+    {
+        $book = Book::factory()->create(['slug' => 'allmtni_alft7', 'pdf_path' => null]);
+        $parameters = ['book' => $book, 'lang' => 'id'];
+        $file = resource_path('book-translations/surah-al-fath-mengajarkanku.pdf');
+
+        $this->get(route('books.stream', $parameters), ['Range' => 'bytes=0-7'])
+            ->assertStatus(206)
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Range', 'bytes 0-7/' . filesize($file));
+
+        $this->get(route('books.download', $parameters))
+            ->assertOk()
+            ->assertDownload('Surah Al Fath Mengajarkanku.pdf');
+
+        $this->get(route('books.stream', ['book' => $book, 'lang' => 'fr']))->assertNotFound();
+        $otherBook = Book::factory()->create();
+        $this->get(route('books.download', ['book' => $otherBook, 'lang' => 'id']))->assertNotFound();
+    }
+
     public function test_book_show_page_renders_fallback_when_saved_pdf_is_missing(): void
     {
         Storage::fake('public');
