@@ -10,6 +10,15 @@ $surahAlFath = [
 ];
 
 return [
-    'almtny-swrh-alfth' => $surahAlFath,
-    'allmtni_alft7' => $surahAlFath,
+    'books' => [
+        'almtny-swrh-alfth' => $surahAlFath,
+        'allmtni_alft7' => $surahAlFath,
+    ],
+    'languages' => [
+        'id' => 'الإندونيسية', 'en' => 'الإنجليزية', 'fr' => 'الفرنسية',
+        'ur' => 'الأردية', 'tr' => 'التركية', 'ms' => 'الماليزية',
+        'bn' => 'البنغالية', 'es' => 'الإسبانية', 'de' => 'الألمانية',
+        'ru' => 'الروسية', 'zh' => 'الصينية', 'fa' => 'الفارسية',
+        'sw' => 'السواحيلية', 'hi' => 'الهندية',
+    ],
 ];

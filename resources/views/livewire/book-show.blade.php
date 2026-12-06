@@ -134,9 +134,11 @@
                                 <p class="mt-1 text-sm text-text-secondary">
                                     <span lang="{{ $language }}" dir="ltr">{{ $translation['title'] }}</span>
                                 </p>
-                                <p class="mt-1 text-sm text-text-secondary">
-                                    ترجمة <span dir="ltr">{{ $translation['translator'] }}</span>
-                                </p>
+                                @if($translation['translator'])
+                                    <p class="mt-1 text-sm text-text-secondary">
+                                        ترجمة <bdi>{{ $translation['translator'] }}</bdi>
+                                    </p>
+                                @endif
                             </div>
                             <div class="flex flex-wrap gap-2 text-sm font-bold">
                                 <a href="{{ route('book.show', ['slug' => $book->slug, 'lang' => $language]) }}#reader"

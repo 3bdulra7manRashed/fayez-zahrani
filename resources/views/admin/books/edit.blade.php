@@ -144,6 +144,8 @@
                 </div>
             </form>
         </div>
+
+        @include('admin.books.translations')
     </div>
 </x-layouts.admin>
 

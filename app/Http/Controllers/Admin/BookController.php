@@ -171,7 +171,9 @@ class BookController extends Controller
             Storage::disk('public')->delete($book->pdf_path);
         }
 
+        $translationPaths = $book->translations()->whereNotNull('pdf_path')->pluck('pdf_path')->all();
         $book->delete();
+        Storage::disk('public')->delete($translationPaths);
 
         return redirect()
             ->route('admin.books.index')

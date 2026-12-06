@@ -26,7 +26,7 @@ class BookController extends Controller
             $translation = $book->availableTranslations()[$language] ?? null;
             abort_unless($translation, 404);
 
-            $fullPath = resource_path($translation['pdf']);
+            $fullPath = $translation['file'];
             $title = $translation['title'];
         } else {
             abort_unless($book->pdf_path && Storage::disk('public')->exists($book->pdf_path), 404, 'PDF file not found on disk.');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\Admin\BookTranslationController;
 use App\Livewire\HomePage;
 use App\Livewire\BookShow;
 use App\Livewire\Admin\Login as AdminLogin;
@@ -29,6 +30,8 @@ Route::get('/admin/login', AdminLogin::class)
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/', AdminDashboard::class)->name('dashboard');
     Route::resource('books', \App\Http\Controllers\Admin\BookController::class);
+    Route::post('/books/{book}/translations', [BookTranslationController::class, 'store'])->name('books.translations.store');
+    Route::put('/books/{book}/translations/{locale}', [BookTranslationController::class, 'update'])->name('books.translations.update');
     Route::get('/messages', AdminMessagesIndex::class)->name('messages.index');
 
     Route::post('/logout', function () {

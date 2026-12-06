@@ -48,9 +48,33 @@ class Book extends Model
 
     public function availableTranslations(): array
     {
-        $translations = config('book_translations', [])[$this->slug] ?? [];
+        return array_filter($this->translationEntries(), fn (array $translation) => $translation['file'] && is_file($translation['file']));
+    }
 
-        return array_filter($translations, fn (array $translation) => is_file(resource_path($translation['pdf'])));
+    public function translationEntries(): array
+    {
+        $entries = array_map(
+            fn (array $entry) => $entry + ['file' => resource_path($entry['pdf'])],
+            config('book_translations.books', [])[$this->slug] ?? [],
+        );
+
+        foreach ($this->translations as $translation) {
+            $entries[$translation->locale] = [
+                'language' => $translation->language,
+                'title' => $translation->title,
+                'translator' => $translation->translator,
+                'file' => $translation->pdf_path
+                    ? Storage::disk('public')->path($translation->pdf_path)
+                    : ($entries[$translation->locale]['file'] ?? null),
+            ];
+        }
+
+        return $entries;
+    }
+
+    public function translations(): HasMany
+    {
+        return $this->hasMany(BookTranslation::class);
     }
 
     /**
